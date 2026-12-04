@@ -1,13 +1,8 @@
 """
 LSTM : trajectoire 2D (x_px, y_px) -> trajectoire 3D (x_m, y_m, z_m)
 Version finale : un seul réseau (bidirectionnel, 2 couches, hidden 64, lr 3e-3), choisi d'après les tests.
-Sorties : lstm_trajectoires.pt (poids du réseau uniquement), normalisation.npz, trajectoires_3d.png,
+Sorties : Weights trained BiLSTM.pt (poids du réseau uniquement), normalisation.npz, trajectoires_3d.png,
           trajectoires_predites.csv (toutes les trajectoires prédites par le réseau)
-
-Usage : python trajectoires_lstm_final.py                -> entraîne, teste, sauvegarde, extrait (test), trace
-        python trajectoires_lstm_final.py extraire       -> SANS réentraîner : recharge le .pt, extrait le jeu de test
-        python trajectoires_lstm_final.py extraire tout  -> idem pour les 10 221 trajectoires (train, val, test)
-        (on peut aussi écrire : extraire val   |   extraire train val   |   ...)
 """
 import copy, sys, time
 import numpy as np, pandas as pd, torch, torch.nn as nn
@@ -202,7 +197,7 @@ if __name__ == "__main__":
         choix = [a for a in sys.argv[1:] if a != "extraire"] or ["test"]
         assert all(c in ("train", "val", "test", "tout") for c in choix), "choix possibles : train, val, test, tout"
         model = Reconstruction3D()
-        model.load_state_dict(torch.load("lstm_trajectoires.pt"))
+        model.load_state_dict(torch.load("Weights trained BiLSTM.pt"))
         d = np.load("normalisation.npz")
         stats = (d["mu_px"], d["sd_px"], d["mu_m"], d["sd_m"])
         extraire(model, stats, choix)
@@ -217,11 +212,11 @@ if __name__ == "__main__":
         print("MSE test (normalisée) :", round(evaluer(model, test_loader), 5))   # le test, UNE seule fois
         print("RMSE test en cm (x, y, z) :", erreur_cm(model, test_loader, stats).round(2))
 
-        torch.save(model.state_dict(), "lstm_trajectoires.pt")                    # uniquement les poids du réseau
+        torch.save(model.state_dict(), "Weights trained BiLSTM.pt")                    # uniquement les poids du réseau
         np.savez("normalisation.npz", mu_px=stats[0], sd_px=stats[1], mu_m=stats[2], sd_m=stats[3])
 
         extraire(model, stats)
         tracer(model, test_loader, stats, IDX_PLOT)
 
     # Pour recharger plus tard :
-    #   model = Reconstruction3D(); model.load_state_dict(torch.load("lstm_trajectoires.pt")); model.eval()
+    #   model = Reconstruction3D(); model.load_state_dict(torch.load("Weights trained BiLSTM.pt")); model.eval()
