@@ -4,23 +4,21 @@
 
 In professional match videos, tracking provides the ball's 2D position in the image, frame by frame. However, it does not provide its depth: a single point in the image corresponds to an entire line of possible 3D positions. Only bounces on the table resolve this ambiguity, since the ball is then at a known height.
 
-The goal is to estimate, for each shot, two 3D positions:
+The goal is to estimate, for each shot, the 3D trajectory:
 
-the ball's position at the moment of impact (where the player strikes the ball);
-the ball's position as it crosses the plane of the net (with what clearance it passes over the net).
+The 3D coordinate system has its origin at the center of the table. The x-axis runs along the length of the table, meaning that the plane of the net is defined by x = 0.
 
-The 3D coordinate system has its origin at the center of the table, at ground level. The x-axis runs along the length of the table, meaning that the plane of the net is defined by x = 0.
-
-The ultimate goal is to use these two positions to estimate, in real time, the probability of winning the point.
+The ultimate goal is to use these 3D positions to estimate, in real time, the probability of winning the point.
 
 No 3D measurements are available from actual matches. The idea is therefore to rely on the physics of ball flight: we simulate a large number of trajectories whose 3D positions are known, project them onto the camera's image plane, and train a neural network to learn the inverse mapping (2D → 3D).
 
 ## Methodology and Progress
 * Determine the camera projection model (how a 3D point maps to an image point)
 * Simulate a large number of known 3D trajectories and project them into 2D
-* Segment real-match tracking data so that it has the same structure as the simulated trajectories
 * Train a 2D → 3D neural network, then evaluate it on real matches
+* Use A.Erades real-match tracking datasets and other tools to validate our neural network model : introduce Gaussian noise to the training dataset of 2D trajectories if the results are not satisfying
 * Estimate the probability of winning the point from the reconstructed 3D positions
+
 
 ## Simulating Trajectories to Build the RNN Training Dataset
 
@@ -34,7 +32,7 @@ aerodynamic drag (air resistance, quadratic in velocity);
 
 the Magnus force, caused by the ball's spin (topspin, backspin, and sidespin).
 
-Each trajectory starts from a randomly sampled initial state: impact position within the playing area, velocity, direction, and spin about all three axes. The physical coefficients are also varied slightly from one trajectory to another to avoid relying on a single set of parameter values. Only realistic trajectories are retained: they must clear the net and bounce on the opponent's side of the table.
+Each trajectory starts from a randomly sampled initial state: impact position within the playing area, velocity, direction, and spin about all three axes. Only realistic trajectories are retained: they must clear the net and bounce on the opponent's side of the table.
 
 The 3D positions are then sampled at the video frame rate and projected using the camera model to produce 2D trajectories that have the same characteristics as real tracking data.
 
@@ -48,7 +46,7 @@ This step is critical: if the virtual camera used in the simulation differs from
 
 A separate validation script is used to assess the realism of the simulated trajectories. It overlays them with real trajectories obtained from tracking data to check whether the simulation (physics + projection) accurately reproduces what is observed in actual matches.
 
-The final dataset consists of thousands of trajectories, to which Gaussian noise is added to simulate the measurement uncertainty inherent in real-match tracking data.
+The final dataset consists of thousands of trajectories, to which Gaussian noise will be added to simulate the measurement uncertainty inherent in real-match tracking data.
 
 ## The Neural Network
 
