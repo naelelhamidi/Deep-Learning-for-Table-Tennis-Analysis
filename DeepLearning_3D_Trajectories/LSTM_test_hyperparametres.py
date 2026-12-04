@@ -181,7 +181,7 @@ def etape_final(cfg=None):
     entrainer(model, tr, va, epochs=150, lr=cfg["lr"], patience=15)
     print("MSE test (normalisée) :", round(evaluer(model, te), 5))        # le test, UNE seule fois
     print("RMSE test en cm (x, y, z) :", erreur_cm(model, te, stats).round(2))
-    torch.save({"etat": model.state_dict(), "cfg": cfg, "stats": stats}, "lstm_trajectoires.pt")
+    torch.save({"etat": model.state_dict(), "cfg": cfg, "stats": stats}, "Weights_trained_BiLSTM.pt")
     return model
 
 if __name__ == "__main__":
