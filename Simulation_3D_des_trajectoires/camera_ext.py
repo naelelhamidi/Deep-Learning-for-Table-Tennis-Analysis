@@ -364,4 +364,4 @@ if __name__ == "__main__":
     N = 7        # nombre de trajectoires à générer
     res = simuler(N)
     tracer(res)
-    sauvegarder(res)  # Génère désormais le fichier .csv
+    #sauvegarder(res)  # Génère désormais le fichier .csv
