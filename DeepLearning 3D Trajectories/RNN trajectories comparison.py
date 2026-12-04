@@ -6,7 +6,7 @@ Sorties : trajectoires_aleatoires_1.png et trajectoires_aleatoires_2.png (5 traj
 import numpy as np, pandas as pd
 import matplotlib.pyplot as plt
 
-FICHIER = "trajectoires_predites.csv"
+FICHIER = "predicted_trajectories.csv"
 N_TIRAGE = 10
 SPLIT = "test"      # "test" (recommandé : trajectoires jamais vues), "val", "train", ou None pour tout mélanger
 GRAINE = None       # None = tirage différent à chaque exécution ; un entier (ex. 0) = tirage reproductible
