@@ -77,7 +77,7 @@ def rebond(v, w):
 COUPS = {
     "topspin":      dict(poids=0.30, dist=(0.5, 1.5),  haut=(0.0, 0.3),   cx=(0.5, 0.9),
                          v=(9, 19),  w=(30, 100), signe=+1, side=(0, 8, 20)),
-    "slice":        dict(poids=0.15, dist=(0.3, 1.0),  haut=(-0.1, 0.2),  cx=(0.5, 0.95),
+    "coupé":        dict(poids=0.15, dist=(0.3, 1.0),  haut=(-0.1, 0.2),  cx=(0.5, 0.95),
                          v=(6, 11),  w=(15, 45),  signe=-1, side=(0, 10, 25)),
     "block":        dict(poids=0.10, dist=(-0.4, 0.4), haut=(0.0, 0.2),   cx=(0.2, 0.7),
                          v=(4, 8),   w=(10, 40),  signe=+1, side=(0, 6, 15)),
@@ -87,7 +87,7 @@ COUPS = {
     "poussette":    dict(poids=0.15, dist=(-0.35, 0.1), haut=(0.10, 0.25), cx=(0.2, 0.7),
                          v=(3, 8),   w=(10, 35),  signe=-1, side=(0, 8, 20)),
     # topspin "banane" : même profil que le topspin mais l'axe est très incliné -> fort sidespin
-    "topspin_side": dict(poids=0.20, dist=(0.5, 1.5),  haut=(0.0, 0.3),   cx=(0.5, 0.9),
+    "sidespin": dict(poids=0.20, dist=(0.5, 1.5),  haut=(0.0, 0.3),   cx=(0.5, 0.9),
                          v=(8, 17),  w=(30, 90),  signe=+1, side=(40, 12, 65)),
 }
 
