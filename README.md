@@ -1,24 +1,99 @@
 # Deep Learning for Table Tennis Analysis
 
+Reconstructing the 3D trajectory of a table tennis ball from its 2D position in a video, with a bidirectional LSTM trained on physically simulated trajectories.
+
+## Contents
+
+- [Context and Objective](#context-and-objective)
+- [Repository Structure](#repository-structure)
+- [Getting Started](#getting-started)
+- [Methodology and Progress](#methodology-and-progress)
+- [Simulating Trajectories to Build the RNN Training Dataset](#simulating-trajectories-to-build-the-rnn-training-dataset)
+- [The Neural Network](#the-neural-network)
+- [Validation on Real Stereo Recordings](#validation-on-real-stereo-recordings)
+- [References](#references)
+
 ## Context and Objective
 
 In professional match videos, tracking provides the ball's 2D position in the image, frame by frame. However, it does not provide its depth: a single point in the image corresponds to an entire line of possible 3D positions. Only bounces on the table resolve this ambiguity, since the ball is then at a known height.
 
-The goal is to estimate, for each shot, the 3D trajectory:
+The goal is to estimate the 3D trajectory of each shot.
 
-The 3D coordinate system has its origin at the center of the table. The x-axis runs along the length of the table, meaning that the plane of the net is defined by x = 0.
+The 3D coordinate system has its origin at the center of the table, at the height of the playing surface. The x-axis runs along the length of the table (so the plane of the net is x = 0), the y-axis along its width, and the z-axis is vertical.
 
 The ultimate goal is to use these 3D positions to estimate, in real time, the probability of winning the point.
 
 No 3D measurements are available from actual matches. The idea is therefore to rely on the physics of ball flight: we simulate a large number of trajectories whose 3D positions are known, project them onto the camera's image plane, and train a neural network to learn the inverse mapping (2D → 3D).
 
-## Methodology and Progress
-* Determine the camera projection model (how a 3D point maps to an image point)
-* Simulate a large number of known 3D trajectories and project them into 2D
-* Train a 2D → 3D neural network, then evaluate it on real matches
-* Use A.Erades real-match tracking datasets and other tools to validate our neural network model : introduce Gaussian noise to the training dataset of 2D trajectories if the results are not satisfying
-* Estimate the probability of winning the point from the reconstructed 3D positions
+## Repository Structure
 
+```
+Deep-Learning-for-Table-Tennis-Analysis/
+├── Simulation_3D_des_trajectoires/      # 1. Physics simulation + camera model -> training dataset
+│   ├── Ping_pong_sliderV2.py            #    Interactive viewer: one trajectory, initial conditions set with sliders
+│   ├── camera_ext.py                    #    First batch simulator (RK4 + bounce), writes base_trajectoires.csv
+│   ├── DataSetSimulee2D.py              #    Main dataset generator: calibrated pinhole camera, 3D + 2D trajectories
+│   └── base_trajectoires.csv            #    Output of camera_ext.py
+│
+├── DeepLearning_3D_Trajectories/        # 2. 2D -> 3D network
+│   ├── dataset_trajectoires.csv         #    Training dataset (output of DataSetSimulee2D.py)
+│   ├── LSTM_test_hyperparametres.py     #    Baselines, sanity check and hyperparameter search
+│   ├── LSTM_optiparameters.py           #    Final training of the selected BiLSTM
+│   ├── Weights_trained_BiLSTM.pt        #    Trained weights (output of LSTM_optiparameters.py)
+│   ├── normalisation.npz                #    Normalization statistics needed to reuse the weights
+│   ├── predicted_trajectories.csv       #    True vs predicted 3D trajectories
+│   ├── Trajectories_comparison.py       #    Plots random true vs predicted trajectories
+│   └── Trajectories_comparison.png      #    Example output
+│
+└── 3D_Validation_Trajectories/          # 3. Validation on real stereo recordings
+    ├── Dataset_to_validate/             #    Raw recordings (videos + tracking JSON), not versioned
+    └── Reconstruction_3D_trajectories/
+        ├── Corners_calibration.py       #    Click the table corners on one frame of each camera
+        ├── Data_cleaning.ipynb          #    Loading and cleaning of the tracking data (in progress)
+        ├── donnees/                     #    Tracking JSON, ChArUco calibration, table corners
+        └── real_timestamps_delivery/
+            ├── add_real_timestamps.py   #    Adds the real capture time of each image to the tracking JSON
+            └── json_real_timestamps/    #    Tracking JSON with real timestamps (one file per recording)
+```
+
+Videos and raw recordings are not stored in the repository (they are listed in `.gitignore`).
+
+## Getting Started
+
+Requirements: Python 3, `numpy`, `pandas`, `matplotlib`, `scipy`, `torch`; `opencv-python` and `ffmpeg` for the validation part.
+
+```bash
+pip install numpy pandas matplotlib scipy torch opencv-python
+```
+
+Each step can be run independently, since its inputs are already in the repository.
+
+```bash
+# 1. Generate simulated trajectories (appended to dataset_trajectoires.csv)
+cd Simulation_3D_des_trajectoires
+python DataSetSimulee2D.py -n 500 --workers 4     # add 500 trajectories using 4 cores
+python DataSetSimulee2D.py -n 5 --visu both       # add 5 trajectories and plot them in 2D and 3D
+python DataSetSimulee2D.py --verif                # only display the calibrated camera
+
+# 2. Train the network and compare its predictions with the ground truth
+cd ../DeepLearning_3D_Trajectories
+python LSTM_test_hyperparametres.py               # optional: reproduce the hyperparameter study
+python LSTM_optiparameters.py                     # final training
+python Trajectories_comparison.py                 # plot 10 random test trajectories
+
+# 3. Add real timestamps to the tracking data of the stereo recordings
+cd ../3D_Validation_Trajectories/Reconstruction_3D_trajectories
+python real_timestamps_delivery/add_real_timestamps.py
+```
+
+## Methodology and Progress
+
+- [x] Determine the camera projection model (how a 3D point maps to an image point)
+- [x] Simulate a large number of known 3D trajectories and project them into 2D
+- [x] Train a 2D → 3D neural network
+- [ ] Validate the network on real stereo recordings, whose 3D trajectories are reconstructed by triangulation (in progress)
+- [ ] Use A. Erades's real-match tracking datasets and other tools to validate the model; add Gaussian noise to the 2D training trajectories if the results are not satisfying
+- [ ] Estimate the probability of winning the point from the reconstructed 3D positions
 
 ## Simulating Trajectories to Build the RNN Training Dataset
 
@@ -26,11 +101,9 @@ No 3D measurements are available from actual matches. The idea is therefore to r
 
 Trajectories are generated by integrating the equations of motion of the ball between two contacts (racket or table), using a fourth-order Runge–Kutta (RK4) scheme with a fine time step. Three forces are taken into account:
 
-gravity;
-
-aerodynamic drag (air resistance, quadratic in velocity);
-
-the Magnus force, caused by the ball's spin (topspin, backspin, and sidespin).
+- gravity;
+- aerodynamic drag (air resistance, quadratic in velocity);
+- the Magnus force, caused by the ball's spin (topspin, backspin, and sidespin).
 
 Each trajectory starts from a randomly sampled initial state: impact position within the playing area, velocity, direction, and spin about all three axes. Only realistic trajectories are retained: they must clear the net and bounce on the opponent's side of the table.
 
@@ -42,7 +115,7 @@ The camera model links the simulated world (known 3D positions) to the real worl
 
 This step is critical: if the virtual camera used in the simulation differs from the real camera, the network will learn an incorrect 2D → 3D mapping, introducing a systematic bias that training cannot correct. Since the camera is positioned far from the table, perspective effects are relatively weak. Depth is therefore the least constrained dimension by the image and the one most sensitive to calibration errors.
 
-### Validation (Validation Code)
+### Validation of the Simulation
 
 A separate validation script is used to assess the realism of the simulated trajectories. It overlays them with real trajectories obtained from tracking data to check whether the simulation (physics + projection) accurately reproduces what is observed in actual matches.
 
@@ -56,9 +129,9 @@ This is a supervised sequence regression task: the input is a sequence of 2D pos
 
 ### Why a Bidirectional LSTM?
 
-LSTM: a network with memory that processes the sequence frame by frame, retaining the information that matters. This is essential here: an isolated 2D position is insufficient to recover depth. It is the shape of the entire trajectory that provides the necessary information (gravity provides the scale, while table bounces provide an anchor).
+**LSTM**: a network with memory that processes the sequence frame by frame, retaining the information that matters. This is essential here: an isolated 2D position is insufficient to recover depth. It is the shape of the entire trajectory that provides the necessary information (gravity provides the scale, while table bounces provide an anchor).
 
-Bidirectional: the network processes the trajectory in both directions, allowing the depth estimate at any given frame to rely on both past and future information (for example, the subsequent bounce). Since trajectories are reconstructed offline, this is perfectly acceptable, and it has proven to deliver by far the largest performance improvement.
+**Bidirectional**: the network processes the trajectory in both directions, allowing the depth estimate at any given frame to rely on both past and future information (for example, the subsequent bounce). Since trajectories are reconstructed offline, this is perfectly acceptable, and it has proven to deliver by far the largest performance improvement.
 
 ### Training and Network Optimization
 
@@ -94,16 +167,40 @@ The error plateaus as early as two layers: the largest network (3 × 128) provid
 
 The following configuration was therefore selected:
 
-* Type: Bidirectional LSTM
-* Layers: 2
-* Hidden units per layer: 64
-* Optimizer: Adam, learning rate 3e-3
-* Batch size: 32
-* Gradient clipping: 1.0
-* Early stopping: patience of 10 epochs (maximum of 100 epochs)
+- Type: Bidirectional LSTM
+- Layers: 2
+- Hidden units per layer: 64
+- Optimizer: Adam, learning rate 3e-3
+- Batch size: 32
+- Gradient clipping: 1.0
+- Early stopping: patience of 10 epochs (maximum of 100 epochs)
+
+## Validation on Real Stereo Recordings
+
+To test the network on real data, shots were recorded with two cameras placed on either side of the table: camera A (`cam0`, room side) and camera B (`cam1`, window side). The ball is tracked in both videos, and its 3D trajectory can be reconstructed by triangulation, giving a reference to compare the network's predictions with.
+
+### Data
+
+- **Tracking JSON** (one per recording: slices, topspins, sidespins, long rallies): 2D position of the ball in each camera, plus a 3D position computed by the tracking tool.
+- **Calibration**: 3 × 4 projection matrix of each camera, obtained with a ChArUco board (`donnees/calibration_ChArUco`), and pixel coordinates of the four table corners in each camera (`donnees/calibration_table_corners.json`).
+
+### Synchronization of the Two Cameras
+
+The 3D positions given by the tracking tool are imprecise because the two cameras are not synchronized:
+
+- each camera actually records about 36 to 40 images per second, at irregular intervals, although the video files are labeled 60 fps;
+- the tracking tool places both cameras on a common 60 Hz grid and, for each slot, uses the image of each camera closest in time. The two images used for one 3D point can therefore be taken up to a few tens of milliseconds apart, and repeated values appear in the 2D data.
+
+Each video frame carries its real capture time (Unix time, same clock for both cameras). `add_real_timestamps.py` recovers, for every row of the tracking data, the video frame used by the tool and its real capture time. The grid rule is verified on 94 to 98 % of the rows for every recording. The resulting files are in `json_real_timestamps/`.
+
+### Next Steps
+
+1. Clean the 2D data of each camera separately (repeated values, jumps to another ball) and split it into individual shots.
+2. Fit each camera's trajectory over time, resample both cameras at the same instants, and triangulate.
+3. Check the reconstruction (reprojection error, vertical acceleration close to g) and compare it with the tool's 3D positions and with the network's predictions.
 
 ## References
 
-* A. Erades, R. Vuillemot. How Camera Angle Impact Table Tennis Ball Bounce Tracking. Sports Physics, 2025. https://eradesaymeric.github.io/pdf/paper_2025_sports_physics.pdf
-* A. Frachet, R. Vuillemot, A. Erades (2026). Analyse avancée de matchs de tennis de table [Advanced Table Tennis Match Analysis]. Applied Research Project, École Centrale de Lyon, LIRIS Laboratory.
-* G. Calmet, A. Erades, R. Vuillemot. Exploring Table Tennis Analytics: Domination, Expected Score and Shot Diversity. Machine Learning and Data Mining for Sports Analytics, Turin, 2023. https://hal.science/hal-04240982/file/_MLSA23__Analyzing_Table_Tennis_Games_using_Detailed_Sports_Data.pdf
+- A. Erades, R. Vuillemot. How Camera Angle Impact Table Tennis Ball Bounce Tracking. Sports Physics, 2025. https://eradesaymeric.github.io/pdf/paper_2025_sports_physics.pdf
+- A. Frachet, R. Vuillemot, A. Erades (2026). Analyse avancée de matchs de tennis de table [Advanced Table Tennis Match Analysis]. Applied Research Project, École Centrale de Lyon, LIRIS Laboratory.
+- G. Calmet, A. Erades, R. Vuillemot. Exploring Table Tennis Analytics: Domination, Expected Score and Shot Diversity. Machine Learning and Data Mining for Sports Analytics, Turin, 2023. https://hal.science/hal-04240982/file/_MLSA23__Analyzing_Table_Tennis_Games_using_Detailed_Sports_Data.pdf
