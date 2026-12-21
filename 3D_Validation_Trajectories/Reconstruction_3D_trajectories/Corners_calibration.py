@@ -1,3 +1,7 @@
+""" Allows to set the positions of the table's corner according to the first image of the Slice_1 video.
+It remains the saim for every other videos since the cameras' settings are unmodified during the recording of the trajectories
+It uploaded the file 'calibration_table_corners.json' in the file 'donnees' """
+
 import json
 import subprocess
 import cv2
