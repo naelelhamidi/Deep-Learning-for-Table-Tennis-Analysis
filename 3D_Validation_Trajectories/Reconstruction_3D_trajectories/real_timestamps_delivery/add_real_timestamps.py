@@ -1,4 +1,4 @@
-"""Add the real capture time of each camera image to the tracking tool's JSON exports.
+"""Add the real capture time of each camera image to the tracking tool's JSON exports with the new lines 'cam_A' and 'cam_B' in 'positions'
 
 The tracking tool puts both cameras on a 60 Hz grid starting at the later of the two first video
 frames, and for each grid slot uses, in each camera, the video frame whose timestamp is closest.
