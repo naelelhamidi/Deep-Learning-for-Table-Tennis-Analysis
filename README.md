@@ -49,11 +49,16 @@ Deep-Learning-for-Table-Tennis-Analysis/
     ├── Dataset_to_validate/             #    Raw recordings (videos + tracking JSON), not versioned
     └── Reconstruction_3D_trajectories/
         ├── Corners_calibration.py       #    Click the table corners on one frame of each camera
-        ├── Data_cleaning.ipynb          #    Loading and cleaning of the tracking data (in progress)
+        ├── Data_cleaning.ipynb          #    Exploration notebook
         ├── donnees/                     #    Tracking JSON, ChArUco calibration, table corners
-        └── real_timestamps_delivery/
-            ├── add_real_timestamps.py   #    Adds the real capture time of each image to the tracking JSON
-            └── json_real_timestamps/    #    Tracking JSON with real timestamps (one file per recording)
+        │   └── All_videos/              #    Videos (not versioned) and capture times of each image (*_pts.csv)
+        ├── real_timestamps_delivery/
+        │   ├── add_real_timestamps.py   #    Adds the real capture time of each image to the tracking JSON
+        │   └── json_real_timestamps/    #    Tracking JSON with real timestamps (*_RT.json)
+        └── 50Hz_Sampling/
+            ├── Interpolation.py         #    Cleans and splits each camera's track, resamples it at 50 Hz
+            ├── Plot_sampled_trajectories.py  # Plots the shots of interest of one file on the table
+            └── resampled_50Hz/          #    Resampled 2D trajectories of both cameras (*_RT_50Hz.csv)
 ```
 
 Videos and raw recordings are not stored in the repository (they are listed in `.gitignore`).
@@ -81,9 +86,11 @@ python LSTM_test_hyperparametres.py               # optional: reproduce the hype
 python LSTM_optiparameters.py                     # final training
 python Trajectories_comparison.py                 # plot 10 random test trajectories
 
-# 3. Add real timestamps to the tracking data of the stereo recordings
+# 3. Stereo recordings: real timestamps, 50 Hz resampling, plot of one file
 cd ../3D_Validation_Trajectories/Reconstruction_3D_trajectories
 python real_timestamps_delivery/add_real_timestamps.py
+python 50Hz_Sampling/Interpolation.py             # fill FEEDER_SIDE first to keep only the shots of interest
+python 50Hz_Sampling/Plot_sampled_trajectories.py --file Slice_1_RT
 ```
 
 ## Methodology and Progress
@@ -177,7 +184,7 @@ The following configuration was therefore selected:
 
 ## Validation on Real Stereo Recordings
 
-To test the network on real data, shots were recorded with two cameras placed on either side of the table: camera A (`cam0`, room side) and camera B (`cam1`, window side). The ball is tracked in both videos, and its 3D trajectory can be reconstructed by triangulation, giving a reference to compare the network's predictions with.
+To test the network on real data, shots were recorded with two cameras placed on either side of the table: camera A (`camA`, room side) and camera B (`camB`, window side). The ball is tracked in both videos, and its 3D trajectory can be reconstructed by triangulation, giving a reference to compare the network's predictions with.
 
 ### Data
 
@@ -193,11 +200,14 @@ The 3D positions given by the tracking tool are imprecise because the two camera
 
 Each video frame carries its real capture time (Unix time, same clock for both cameras). `add_real_timestamps.py` recovers, for every row of the tracking data, the video frame used by the tool and its real capture time. The grid rule is verified on 94 to 98 % of the rows for every recording. The resulting files are in `json_real_timestamps/`.
 
+### Resampling at 50 Hz
+
+`Interpolation.py` builds, for each camera, the series of real images with their capture times, removes the jumps of the tracking to another ball, and splits the series into trajectories (tracking gaps, racket hits). Each trajectory is then interpolated linearly and resampled on a common 50 Hz grid, the frame rate of the simulated training trajectories. The shots of interest (the ones hit towards the player who feeds the balls) are flagged from the side where that player stood, given for each recording in `FEEDER_SIDE`. `Plot_sampled_trajectories.py` displays them on the table, one recording at a time.
+
 ### Next Steps
 
-1. Clean the 2D data of each camera separately (repeated values, jumps to another ball) and split it into individual shots.
-2. Fit each camera's trajectory over time, resample both cameras at the same instants, and triangulate.
-3. Check the reconstruction (reprojection error, vertical acceleration close to g) and compare it with the tool's 3D positions and with the network's predictions.
+1. Triangulate the resampled trajectories of the shots of interest.
+2. Check the reconstruction (reprojection error, vertical acceleration close to g) and compare it with the tool's 3D positions and with the network's predictions.
 
 ## References
 
