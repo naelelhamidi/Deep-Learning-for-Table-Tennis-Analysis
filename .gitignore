@@ -1,5 +1,5 @@
 .DS_Store
+__pycache__/
+*.mkv
 hyperparam_test_model.pt
-3D_Validation_Trajectories/Dataset_to_validate/
-3D_Validation_Trajectories/Reconstruction_3D_trajectories/donnees/All_videos
-3D_Validation_Trajectories/Reconstruction_3D_trajectories/real_timestamps_delivery/TRACE_real_timestamps.md
+3_Validation/Dataset_to_validate/
