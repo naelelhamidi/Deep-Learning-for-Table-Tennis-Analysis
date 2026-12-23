@@ -23,7 +23,7 @@ import numpy as np
 import pandas as pd
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-DATA_DIR = SCRIPT_DIR.parent / "donnees"
+DATA_DIR = SCRIPT_DIR.parent / "raw_data_tracking"
 VIDEO_DIR = DATA_DIR / "All_videos"
 OUT_DIR = SCRIPT_DIR / "csv_real_timestamps"
 GRID_FPS = 60

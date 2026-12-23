@@ -1,6 +1,6 @@
 """ Allows to set the positions of the table's corner according to the first image of the Slice_1 video.
 It remains the saim for every other videos since the cameras' settings are unmodified during the recording of the trajectories
-It uploaded the file 'calibration_table_corners.json' in the file 'donnees' """
+It uploaded the file 'calibration_table_corners.json' in the file 'raw_data_tracking' """
 
 import json
 import subprocess
@@ -49,7 +49,7 @@ def pick_points(video_path, n_points=4):
     plt.show()
     return points
 
-corners = {"A": pick_points(SCRIPT_DIR / "donnees" / "Calibration_cameraA_am0.mkv"),  # camera A = am0 (room side)
-           "B": pick_points(SCRIPT_DIR / "donnees" / "Calibration_cameraB_am1.mkv")}  # camera B = am1 (window side)e)
-with open(SCRIPT_DIR / "donnees" / "calibration_table_corners.json", "w") as f:
+corners = {"A": pick_points(SCRIPT_DIR / "raw_data_tracking" / "Calibration_cameraA_am0.mkv"),  # camera A = am0 (room side)
+           "B": pick_points(SCRIPT_DIR / "raw_data_tracking" / "Calibration_cameraB_am1.mkv")}  # camera B = am1 (window side)e)
+with open(SCRIPT_DIR / "raw_data_tracking" / "calibration_table_corners.json", "w") as f:
     json.dump(corners, f, indent=2)
