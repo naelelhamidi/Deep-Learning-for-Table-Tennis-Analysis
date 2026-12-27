@@ -3,3 +3,4 @@ __pycache__/
 *.mkv
 hyperparam_test_model.pt
 3_Validation/Dataset_to_validate/
+3_Validation/3D_gt/
